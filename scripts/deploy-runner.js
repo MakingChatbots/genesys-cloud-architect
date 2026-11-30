@@ -131039,6 +131039,7 @@ var publishedFlowName;
 var replacedFlowId;
 var publishSucceeded = false;
 var checkInSucceeded = false;
+var saveSucceeded = false;
 var sdkVersion;
 var validationIssues = [];
 var inValidationSummary = false;
@@ -131090,6 +131091,7 @@ var FLOW_CREATED_RE = /successfully created flow name '(.+?)' \(id: '(.+?)'\)/;
 var FLOW_REPLACED_RE = /successfully posted request to delete the existing flow named '.+?' \(id: '(.+?)'\)/;
 var PUBLISH_SUCCEEDED_RE = /publishAsync - publish successful/;
 var CHECK_IN_SUCCEEDED_RE = /checkInAsync - checked in/;
+var SAVE_SUCCEEDED_RE = /saveAsync - save successful/;
 function installLogging(scripting) {
   const logging = scripting.services.archLogging;
   logging.setLoggingCallback((logMessage) => {
@@ -131111,6 +131113,9 @@ function installLogging(scripting) {
     }
     if (CHECK_IN_SUCCEEDED_RE.test(msg)) {
       checkInSucceeded = true;
+    }
+    if (SAVE_SUCCEEDED_RE.test(msg)) {
+      saveSucceeded = true;
     }
     const isSummary = captureValidationSummary(msg, level);
     if (!isSummary && level === "warning" && !msg.includes("end method is being called")) {
@@ -131148,12 +131153,36 @@ function validationFromLog() {
   const texts = (severity) => validationIssues.filter((i) => i.severity === severity).map((i) => i.text);
   return { errors: texts("error"), warnings: texts("warning") };
 }
+var createdFlows = [];
+function trackCreatedFlows(scripting) {
+  const factory = scripting.factories.archFactoryFlows;
+  const proto = Object.getPrototypeOf(factory);
+  for (const name of Object.getOwnPropertyNames(proto)) {
+    const original = proto[name];
+    if (!/^create\w*Async$/.test(name) || typeof original !== "function")
+      continue;
+    factory[name] = function trackedCreate(...args) {
+      const result = original.apply(this, args);
+      Promise.resolve(result).then(
+        (flow) => createdFlows.push(flow),
+        () => {
+        }
+      );
+      return result;
+    };
+  }
+}
 function failure(error) {
+  const flow = createdFlows.find((f) => f?.id === publishedFlowId);
+  const leftBehind = publishedFlowId !== void 0;
   return {
     success: false,
     status: "failed",
     flowId: publishedFlowId,
     flowName: publishedFlowName,
+    flowType: nonEmptyString(flow?.flowType),
+    flowUrl: nonEmptyString(flow?.url),
+    note: leftBehind ? `The flow was created${saveSucceeded ? " and saved" : ""} but not published: an unpublished flow '${publishedFlowName}' (id: ${publishedFlowId}) now exists in the org.` : void 0,
     replacedFlowId,
     validation: validationFromLog(),
     sdkVersion,
@@ -131217,6 +131246,7 @@ async function main() {
   emit("log", "info", "Loading Architect Scripting SDK...");
   const scripting = require_scripting_bundle();
   installLogging(scripting);
+  trackCreatedFlows(scripting);
   sdkVersion = nonEmptyString(
     scripting.environment.ArchScriptingInfo?.version
   );

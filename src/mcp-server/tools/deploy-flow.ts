@@ -38,6 +38,9 @@ interface LogEntry {
 export interface DeployFlowResult {
     status: DeployStatus;
     error?: string;
+    /** Present when the failed deploy left an unpublished flow in the org;
+     *  the flow* fields then describe that flow. */
+    note?: string;
     /** The SDK's own error-level log lines, in order, deduplicated. */
     diagnosis?: string[];
     flowId: string | null;
@@ -128,6 +131,7 @@ function buildResult({
         return {
             status: "failed",
             error: error ?? runnerResult?.error ?? "Deploy failed",
+            ...(runnerResult?.note ? { note: runnerResult.note } : {}),
             diagnosis: diagnosisFrom(logs),
             ...facts,
             log: formatLog(logs),
@@ -155,7 +159,9 @@ export const deployFlow: ToolFactory<DeployFlowConfig, typeof inputSchema> = (
             "flow the SDK deleted before creating this one, meaning the flow id changed; " +
             "null when nothing was replaced), validation {errors, warnings}, sdkVersion " +
             "and durationMs. On failure, error and diagnosis (the SDK's own error lines) " +
-            "come first and the full log is attached. On success the log is omitted " +
+            "come first and the full log is attached. If the failure left an " +
+            "unpublished flow in the org (e.g. the save succeeded and the publish " +
+            "failed), a note says so and the flow fields describe that flow. On success the log is omitted " +
             "unless verbose is true.",
         annotations: {
             title: "Deploy Flow",

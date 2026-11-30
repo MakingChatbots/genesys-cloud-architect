@@ -217,6 +217,7 @@ let publishedFlowName: string | undefined;
 let replacedFlowId: string | undefined;
 let publishSucceeded = false;
 let checkInSucceeded = false;
+let saveSucceeded = false;
 let sdkVersion: string | undefined;
 
 interface ValidationIssue {
@@ -311,6 +312,7 @@ const FLOW_REPLACED_RE =
     /successfully posted request to delete the existing flow named '.+?' \(id: '(.+?)'\)/;
 const PUBLISH_SUCCEEDED_RE = /publishAsync - publish successful/;
 const CHECK_IN_SUCCEEDED_RE = /checkInAsync - checked in/;
+const SAVE_SUCCEEDED_RE = /saveAsync - save successful/;
 
 function installLogging(scripting: ArchitectScripting): void {
     const logging = scripting.services.archLogging;
@@ -337,6 +339,9 @@ function installLogging(scripting: ArchitectScripting): void {
         }
         if (CHECK_IN_SUCCEEDED_RE.test(msg)) {
             checkInSucceeded = true;
+        }
+        if (SAVE_SUCCEEDED_RE.test(msg)) {
+            saveSucceeded = true;
         }
 
         const isSummary = captureValidationSummary(msg, level);
@@ -404,12 +409,47 @@ function validationFromLog(): DeployValidation {
     return { errors: texts("error"), warnings: texts("warning") };
 }
 
+/** Every flow the flow file made through the SDK's flow factory. */
+const createdFlows: FlowLike[] = [];
+
+/**
+ * Remembers each flow the flow file creates. When buildFlow() throws (a
+ * publish that fails after the save, say) it returns nothing, and the flow
+ * object is the only source of the flow's type and url.
+ */
+function trackCreatedFlows(scripting: ArchitectScripting): void {
+    const factory = scripting.factories.archFactoryFlows as any;
+    const proto = Object.getPrototypeOf(factory);
+    for (const name of Object.getOwnPropertyNames(proto)) {
+        const original = proto[name];
+        if (!/^create\w*Async$/.test(name) || typeof original !== "function")
+            continue;
+        factory[name] = function trackedCreate(...args: unknown[]) {
+            const result = original.apply(this, args);
+            Promise.resolve(result).then(
+                (flow: FlowLike) => createdFlows.push(flow),
+                () => {},
+            );
+            return result;
+        };
+    }
+}
+
 function failure(error: string): DeployResultPayload {
+    // A flow the SDK logged creating exists in the org even though the
+    // deploy failed, so report what it is and where to open it.
+    const flow = createdFlows.find((f) => f?.id === publishedFlowId);
+    const leftBehind = publishedFlowId !== undefined;
     return {
         success: false,
         status: "failed",
         flowId: publishedFlowId,
         flowName: publishedFlowName,
+        flowType: nonEmptyString(flow?.flowType),
+        flowUrl: nonEmptyString(flow?.url),
+        note: leftBehind
+            ? `The flow was created${saveSucceeded ? " and saved" : ""} but not published: an unpublished flow '${publishedFlowName}' (id: ${publishedFlowId}) now exists in the org.`
+            : undefined,
         replacedFlowId,
         validation: validationFromLog(),
         sdkVersion,
@@ -506,6 +546,7 @@ async function main(): Promise<void> {
     const scripting: ArchitectScripting = require("purecloud-flow-scripting-api-sdk-javascript");
 
     installLogging(scripting);
+    trackCreatedFlows(scripting);
     sdkVersion = nonEmptyString(
         scripting.environment.ArchScriptingInfo?.version,
     );
