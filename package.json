@@ -33,15 +33,15 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@makingchatbots/genesys-cloud-architect-diagram-lib": "^1.7.1",
+    "@biomejs/biome": "2.6.9",
+    "@makingchatbots/genesys-cloud-architect-diagram-lib": "^1.7.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@resvg/resvg-wasm": "2.6.2",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
     "purecloud-flow-scripting-api-sdk-javascript": "^0.71.2",
-    "purecloud-platform-client-v2": "^267.0.0",
+    "purecloud-platform-client-v2": "^267.1.0",
     "typescript": "^7.0.2",
     "zod": "^4.6.7"
   }
