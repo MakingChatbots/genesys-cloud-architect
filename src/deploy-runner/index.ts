@@ -6,6 +6,7 @@ import https from "node:https";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { formatApiError } from "../shared/api-error.ts";
 import type {
     DeployResultPayload,
     DeployStatus,
@@ -592,8 +593,7 @@ async function main(): Promise<void> {
             // afterwards (typically the searchability poll) does not undo it.
             emit("result", success(undefined, validationFromLog()));
         } else {
-            const message = err instanceof Error ? err.message : String(err);
-            emit("result", failure(message));
+            emit("result", failure(formatApiError(err)));
         }
     } finally {
         session.endExitCode = 0;
@@ -604,11 +604,6 @@ async function main(): Promise<void> {
 main()
     .then(() => process.exit(0))
     .catch((err) => {
-        emit(
-            "result",
-            failure(
-                `Unhandled error: ${err instanceof Error ? err.message : String(err)}`,
-            ),
-        );
+        emit("result", failure(`Unhandled error: ${formatApiError(err)}`));
         process.exit(1);
     });

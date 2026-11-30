@@ -8,7 +8,7 @@ import {
     authHint,
     formatApiError,
     toApiError,
-} from "../utilities/api-error.ts";
+} from "../../shared/api-error.ts";
 import { nameKey } from "../utilities/name-match.ts";
 import type { ToolFactory } from "../utilities/types.ts";
 

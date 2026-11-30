@@ -130822,6 +130822,28 @@ var import_node_path = __toESM(require("node:path"));
 var import_node_url = require("node:url");
 var import_node_util = require("node:util");
 
+// src/shared/api-error.ts
+function toApiError(err) {
+  if (err === null || typeof err !== "object") {
+    return { message: String(err) };
+  }
+  const status = "status" in err && typeof err.status === "number" ? err.status : void 0;
+  const code = "code" in err && typeof err.code === "string" && err.code.length > 0 ? err.code : void 0;
+  const message = "message" in err && typeof err.message === "string" && err.message.length > 0 ? err.message : void 0;
+  return { status, code, message };
+}
+function formatApiError(err) {
+  const { status, code, message } = toApiError(err);
+  const parts = [];
+  if (status !== void 0) {
+    parts.push(`HTTP ${status}${code ? ` (${code})` : ""}`);
+  } else if (code) {
+    parts.push(code);
+  }
+  if (message) parts.push(message);
+  return parts.length > 0 ? parts.join(": ") : "Unknown error";
+}
+
 // src/shared/redact.ts
 var MIN_SECRET_LENGTH = 4;
 function createRedactor(secrets) {
@@ -131267,8 +131289,7 @@ async function main() {
     if (publishSucceeded || checkInSucceeded) {
       emit("result", success(void 0, validationFromLog()));
     } else {
-      const message = err instanceof Error ? err.message : String(err);
-      emit("result", failure(message));
+      emit("result", failure(formatApiError(err)));
     }
   } finally {
     session.endExitCode = 0;
@@ -131276,12 +131297,7 @@ async function main() {
   }
 }
 main().then(() => process.exit(0)).catch((err) => {
-  emit(
-    "result",
-    failure(
-      `Unhandled error: ${err instanceof Error ? err.message : String(err)}`
-    )
-  );
+  emit("result", failure(`Unhandled error: ${formatApiError(err)}`));
   process.exit(1);
 });
 /*! Bundled license information:

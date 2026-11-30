@@ -13,7 +13,7 @@ import {
     authHint,
     formatApiError,
     toApiError,
-} from "../utilities/api-error.ts";
+} from "../../shared/api-error.ts";
 import {
     type ConfigurationSource,
     fetchFlowConfiguration,

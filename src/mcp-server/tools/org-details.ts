@@ -3,7 +3,7 @@ import {
     authHint,
     formatApiError,
     toApiError,
-} from "../utilities/api-error.ts";
+} from "../../shared/api-error.ts";
 import type { ToolFactory } from "../utilities/types.ts";
 
 interface OrgDetailsResult {
