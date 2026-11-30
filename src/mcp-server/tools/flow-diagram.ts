@@ -181,7 +181,8 @@ export const flowDiagram: ToolFactory<ToolConfig, typeof inputSchema> = ({
                 "box a user names from a screenshot pass that badge number straight in " +
                 "(badge numbers appear only here, in the result's boxes, not in flow_ir). " +
                 "Deliver the PNG path (or the SVG inline), say which task and configuration " +
-                "it shows, and name any action the result lists under standIns. For a text " +
+                "it shows, and name any action the result lists under standIns. If the result " +
+                "has cycleCuts, the picture stops short of a loop in the flow: say so. For a text " +
                 "diagram that renders in markdown, use flow_ir and write Mermaid instead.",
             annotations: {
                 title: "Flow Diagram",
@@ -318,7 +319,19 @@ export const flowDiagram: ToolFactory<ToolConfig, typeof inputSchema> = ({
                     entry: target.id === ir.entryTaskId,
                 };
 
-                diagram = diagramForTask(ir, fetched.configuration, target.id);
+                try {
+                    diagram = diagramForTask(
+                        ir,
+                        fetched.configuration,
+                        target.id,
+                    );
+                } catch (e) {
+                    // a task too tangled to draw (branches sharing their targets
+                    // multiply the boxes); the message says so and points at flow_ir
+                    return err(
+                        `Cannot draw task "${target.name}" of flow "${flowId}": ${(e as Error).message}`,
+                    );
+                }
                 flow = diagram.flow;
             }
 
@@ -377,6 +390,16 @@ export const flowDiagram: ToolFactory<ToolConfig, typeof inputSchema> = ({
                     "standIns lists actions whose look was not settled against an editor " +
                         "capture: drawn with the nearest icon (or a gear and the IR's " +
                         "description for an unknown type). Say so when delivering the picture.",
+                );
+            }
+            const cycleCuts = diagram?.cycleCuts ?? [];
+            if (cycleCuts.length > 0) {
+                notes.push(
+                    "cycleCuts lists places where the flow loops back on itself outside a " +
+                        "Loop action: the next action is one the sequence is already inside " +
+                        "(`reenters`), so the picture stops after `after` instead of drawing " +
+                        "it again. The task does NOT end where the picture does; say so, and " +
+                        "trace the loop with flow_ir (the edge is marked backEdge there).",
                 );
             }
             const missingRaw = diagram?.missingConfiguration ?? 0;
@@ -461,6 +484,8 @@ export const flowDiagram: ToolFactory<ToolConfig, typeof inputSchema> = ({
                             highlighted: Object.keys(highlightMap),
                             standIns,
                             hiddenOutputs,
+                            // only when the picture stops short of the flow
+                            ...(cycleCuts.length > 0 ? { cycleCuts } : {}),
                             boxes,
                             ...(notes.length > 0 ? { notes } : {}),
                         }),

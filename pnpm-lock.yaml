@@ -12,8 +12,8 @@ importers:
         specifier: 2.6.9
         version: 2.6.9
       '@makingchatbots/genesys-cloud-architect-diagram-lib':
-        specifier: ^1.7.2
-        version: 1.7.2
+        specifier: ^1.8.0
+        version: 1.8.0
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -286,8 +286,8 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@makingchatbots/genesys-cloud-architect-diagram-lib@1.7.2':
-    resolution: {integrity: sha512-0D2qSEIwFVmpGVGER9CSFRtPioRHao7BQ5s/eP0PQtQsfV/dNhsiGU1QQzrCPNyfy7L0EX8bLwP9bHb8mhGmHg==, tarball: https://npm.pkg.github.com/download/@makingchatbots/genesys-cloud-architect-diagram-lib/1.7.2/605edad19c6b232e4e1b3150c3ab8449e2341580}
+  '@makingchatbots/genesys-cloud-architect-diagram-lib@1.8.0':
+    resolution: {integrity: sha512-9NtFYiaQ1ZynVmzpS+M+jP7Gq0hYGLlxLEDZCZP4Cch9CIBq51NX73VpbrPZG64UbfdLgWx7SeK0K1igEBhGOA==, tarball: https://npm.pkg.github.com/download/@makingchatbots/genesys-cloud-architect-diagram-lib/1.8.0/a9772a8ff6a5faf42665d72afe58ba1442817ce3}
     engines: {node: '>=22.12'}
 
   '@modelcontextprotocol/sdk@1.32.2':
@@ -1103,7 +1103,7 @@ snapshots:
     dependencies:
       hono: 4.13.23
 
-  '@makingchatbots/genesys-cloud-architect-diagram-lib@1.7.2': {}
+  '@makingchatbots/genesys-cloud-architect-diagram-lib@1.8.0': {}
 
   '@modelcontextprotocol/sdk@1.32.2(zod@4.6.7)':
     dependencies:
