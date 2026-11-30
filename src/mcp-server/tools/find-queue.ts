@@ -5,7 +5,7 @@ import {
     authHint,
     formatApiError,
     toApiError,
-} from "../utilities/api-error.ts";
+} from "../../shared/api-error.ts";
 import { type EntityRef, toEntityRef } from "../utilities/entity-ref.ts";
 import {
     isExactNameMatch,

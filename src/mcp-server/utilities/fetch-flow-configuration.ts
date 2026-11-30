@@ -1,6 +1,6 @@
 import type { ArchitectApi } from "purecloud-platform-client-v2";
 import { z } from "zod/v3";
-import { toApiError } from "./api-error.ts";
+import { toApiError } from "../../shared/api-error.ts";
 
 /**
  * Which configuration of a flow a tool read. `deleted` is present when the

@@ -4,7 +4,7 @@ import {
     authHint,
     formatApiError,
     toApiError,
-} from "../utilities/api-error.ts";
+} from "../../shared/api-error.ts";
 import type { ToolFactory } from "../utilities/types.ts";
 
 /** The API's own ceiling on results per query, per the help centre. */
