@@ -41,8 +41,16 @@ message, a slide, or a frame for an animation. Pick Mermaid for a README or a PR
    like the editor, does not. Say that
    the red outline and tag are additions the editor does not draw. If the result lists
    anything under `standIns`, say those boxes are drawn with the nearest look rather than
-   from an editor capture; when it is empty there is nothing more to add. Relay any
+   from an editor capture; when it is empty there is nothing more to add. If the result
+   has `cycleCuts`, the flow loops back on itself outside a Loop action and the picture
+   stops just before repeating: say the task does not end where the picture does, name
+   the action it goes back to (`reenters`) and the last one drawn (`after`), and trace
+   the loop with `flow_ir`. The field is absent when nothing was cut. Relay any
    `notes`: a PNG that could not be written, actions with no configuration.
+
+If the tool answers that a task "would draw more than 2000 action boxes", its branches
+share or cross-link their targets and it cannot be drawn in the editor's layout: say so
+and describe the task from `flow_ir` (or as Mermaid) instead of retrying.
 
 For a sketch of a proposed change, or a flow the plugin cannot read, pass `graph` instead
 of a flow id; the tool's description gives the shape and the kinds.
@@ -77,6 +85,13 @@ reported under `standIns`: Menu, Play Audio, Transfer to ACD, Collect Input, Cal
 Virtual Agent, Disconnect. Not modelled at all: collapsed actions, left-to-right layouts,
 shadows and selection states. An action type the renderer does not know draws as a gear
 with the IR's description as its body.
+
+An IVR menu task has no canvas in the editor (it is a form), so it is drawn as one box
+named after the task with a pill per choice and each choice's action under it, dashed
+back because a choice hands the caller on. That box is a stand-in too (`drawnAs:
+"ivr_menu"`, no badge, `actionType: null`); highlight it with `<taskId>::start`. A
+transfer shows its Failure path only, and the action a failed transfer continues at is
+drawn below it.
 
 Highlights are this renderer's addition, not an editor feature.
 
