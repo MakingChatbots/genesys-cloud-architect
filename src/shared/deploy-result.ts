@@ -24,4 +24,6 @@ export interface DeployResultPayload {
     validation: DeployValidation;
     sdkVersion?: string;
     error?: string;
+    /** Set on a failure that left an unpublished flow behind in the org. */
+    note?: string;
 }
