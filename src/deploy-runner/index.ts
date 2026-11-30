@@ -421,9 +421,11 @@ function trackCreatedFlows(scripting: ArchitectScripting): void {
     const factory = scripting.factories.archFactoryFlows as any;
     const proto = Object.getPrototypeOf(factory);
     for (const name of Object.getOwnPropertyNames(proto)) {
+        // Test the name first: reading other members runs the factory's
+        // getters, which log warnings before the session is connected.
+        if (!/^create\w*Async$/.test(name)) continue;
         const original = proto[name];
-        if (!/^create\w*Async$/.test(name) || typeof original !== "function")
-            continue;
+        if (typeof original !== "function") continue;
         factory[name] = function trackedCreate(...args: unknown[]) {
             const result = original.apply(this, args);
             Promise.resolve(result).then(

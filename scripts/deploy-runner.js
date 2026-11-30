@@ -131158,9 +131158,9 @@ function trackCreatedFlows(scripting) {
   const factory = scripting.factories.archFactoryFlows;
   const proto = Object.getPrototypeOf(factory);
   for (const name of Object.getOwnPropertyNames(proto)) {
+    if (!/^create\w*Async$/.test(name)) continue;
     const original = proto[name];
-    if (!/^create\w*Async$/.test(name) || typeof original !== "function")
-      continue;
+    if (typeof original !== "function") continue;
     factory[name] = function trackedCreate(...args) {
       const result = original.apply(this, args);
       Promise.resolve(result).then(
